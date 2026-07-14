@@ -1,32 +1,44 @@
 # TiltGuard — local orchestration.
-# Only ml-service is built in this iteration; api-java and web are stubbed placeholders
-# for the target design (see CLAUDE.md).
+# ml-service (Python scoring) + api-java (Spring Boot BFF) are built here.
+# web/ is stubbed below as the target design (see CLAUDE.md).
 
 services:
   ml-service:
     build: ./ml-service
     image: tiltguard-ml-service
+    # Host port defaults to 7860; override ML_HOST_PORT if that port is taken locally.
+    # (api-java always reaches the service internally on container port 7860.)
     ports:
-      - "7860:7860"
+      - "${ML_HOST_PORT:-7860}:7860"
     environment:
       - PYTHONUNBUFFERED=1
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:7860/health').status==200 else sys.exit(1)"]
-      interval: 30s
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:7860/health').status==200 else 1)"]
+      interval: 15s
       timeout: 5s
-      retries: 3
-      start_period: 20s
+      retries: 5
+      start_period: 40s
+
+  api-java:
+    build: ./api-java
+    image: tiltguard-api-java
+    ports:
+      - "${API_HOST_PORT:-8080}:8080"
+    environment:
+      # Reach the ML service by its compose service name.
+      - ML_SERVICE_URL=http://ml-service:7860
+      - TILTGUARD_CORS_ORIGINS=http://localhost:5173,http://localhost:3000
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
 
   # --- Target design, not yet built ---------------------------------------
-  # api-java:
-  #   build: ./api-java
-  #   ports:
-  #     - "8080:8080"
-  #   environment:
-  #     - ML_SERVICE_URL=http://ml-service:7860
-  #   depends_on:
-  #     - ml-service
-  #
   # web:
   #   build: ./web
   #   ports:
@@ -34,4 +46,5 @@ services:
   #   environment:
   #     - VITE_API_BASE_URL=http://localhost:8080
   #   depends_on:
-  #     - api-java
+  #     api-java:
+  #       condition: service_healthy

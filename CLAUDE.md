@@ -59,14 +59,14 @@ definition is single-sourced and shared across services.
 tiltguard/
 ├── CLAUDE.md              # this file
 ├── docker-compose.yml     # local orchestration of all three services
-├── api-java/              # Spring Boot BFF + intervention engine   (NOT YET BUILT)
+├── api-java/              # Spring Boot BFF + intervention engine   (BUILT)
 ├── ml-service/            # Python FastAPI + scikit-learn scoring   (BUILT)
 └── web/                   # React + TypeScript dashboard            (NOT YET BUILT)
 ```
 
-> **Build status:** this iteration ships **`ml-service/` and the synthetic data only**.
-> `api-java/` and `web/` are described here as the target design and are stubbed in
-> `docker-compose.yml`.
+> **Build status:** `ml-service/` and `api-java/` are built and wired together in
+> `docker-compose.yml`. `web/` is described here as the target design and is stubbed
+> (commented) in `docker-compose.yml`.
 
 ---
 
@@ -113,14 +113,26 @@ band thresholds).
 
 ### Prerequisites
 - Docker + Docker Compose (for the one-command path), **or**
-- Python 3.11 (3.12 also works locally) for the ML service directly.
+- Python 3.11 (3.12 also works locally) for the ML service directly, and Java 17 + Maven
+  (or the bundled `./mvnw`) for the API.
 
 ### A) Everything with Docker Compose (from repo root)
 ```bash
 docker compose up --build
 # ml-service  → http://localhost:7860  (/health, /score)
-# api-java    → http://localhost:8080  (once built)
+# api-java    → http://localhost:8080  (/api/sessions, /api/interventions, /swagger-ui.html)
 # web         → http://localhost:5173  (once built)
+```
+If port 7860 or 8080 is already taken locally, override the published host port(s):
+`ML_HOST_PORT=7862 API_HOST_PORT=8081 docker compose up --build`
+(containers always talk to each other on 7860/8080 internally, so the API still finds the
+model regardless of the host mapping).
+
+### A2) API service directly (Java)
+```bash
+cd api-java
+./mvnw test                     # intervention rules + WebMvc slice + JPA persistence
+ML_SERVICE_URL=http://localhost:7860 ./mvnw spring-boot:run   # -> http://localhost:8080
 ```
 
 ### B) ML service directly (Python)

@@ -1,0 +1,46 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tiltguard-api
+  datasource:
+    url: jdbc:h2:mem:tiltguard;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+tiltguard:
+  # Base URL of the Python ML scoring service. Overridden in Docker/compose.
+  ml-service-url: ${ML_SERVICE_URL:http://localhost:7860}
+  cors:
+    # Comma-separated list of allowed frontend origins.
+    allowed-origins: ${TILTGUARD_CORS_ORIGINS:http://localhost:5173,http://localhost:3000}

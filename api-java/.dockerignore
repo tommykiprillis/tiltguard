@@ -1,0 +1,9 @@
+target/
+.idea/
+*.iml
+.vscode/
+*.log
+.git/
+.gitignore
+README.md
+HELP.md
