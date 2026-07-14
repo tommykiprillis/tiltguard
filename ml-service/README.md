@@ -1,3 +1,20 @@
+---
+title: TiltGuard ML Service
+emoji: 🎲
+colorFrom: indigo
+colorTo: purple
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+---
+
+<!--
+  The YAML front-matter above is the Hugging Face Space config. When this folder is
+  pushed to a Docker Space, HF builds the Dockerfile and routes traffic to app_port 7860.
+  Locally the front-matter is ignored; the README renders from the heading below.
+-->
+
 # TiltGuard — ML Scoring Service
 
 Python 3.11 · FastAPI · scikit-learn. Scores a single live betting session and returns a

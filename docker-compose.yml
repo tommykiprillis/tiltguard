@@ -1,6 +1,5 @@
-# TiltGuard — local orchestration.
-# ml-service (Python scoring) + api-java (Spring Boot BFF) are built here.
-# web/ is stubbed below as the target design (see CLAUDE.md).
+# TiltGuard — local orchestration of the full stack (ml-service + api-java + web).
+# See CLAUDE.md / README.md for the design and free-tier deploy guide.
 
 services:
   ml-service:
@@ -38,13 +37,22 @@ services:
       retries: 5
       start_period: 40s
 
-  # --- Target design, not yet built ---------------------------------------
-  # web:
-  #   build: ./web
-  #   ports:
-  #     - "5173:5173"
-  #   environment:
-  #     - VITE_API_BASE_URL=http://localhost:8080
-  #   depends_on:
-  #     api-java:
-  #       condition: service_healthy
+  web:
+    build:
+      context: ./web
+      args:
+        # Vite bakes this at build time. The browser (on the host) reaches the API at
+        # its *published* host port, so this must match API_HOST_PORT (default 8080).
+        VITE_API_BASE: http://localhost:${API_HOST_PORT:-8080}
+    image: tiltguard-web
+    ports:
+      - "${WEB_HOST_PORT:-5173}:80"
+    depends_on:
+      api-java:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:80/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

@@ -61,12 +61,12 @@ tiltguard/
 ├── docker-compose.yml     # local orchestration of all three services
 ├── api-java/              # Spring Boot BFF + intervention engine   (BUILT)
 ├── ml-service/            # Python FastAPI + scikit-learn scoring   (BUILT)
-└── web/                   # React + TypeScript dashboard            (NOT YET BUILT)
+└── web/                   # React + TypeScript dashboard            (BUILT)
 ```
 
-> **Build status:** `ml-service/` and `api-java/` are built and wired together in
-> `docker-compose.yml`. `web/` is described here as the target design and is stubbed
-> (commented) in `docker-compose.yml`.
+> **Build status:** all three services are built and wired together in
+> `docker-compose.yml`. See `README.md` for the free-tier deploy guide (Hugging Face
+> Spaces × 2 + Vercel) and CI (`.github/workflows/ci.yml`).
 
 ---
 
