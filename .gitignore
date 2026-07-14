@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ML artifacts & generated data (rebuilt from code; kept out of git)
+ml-service/data/*.csv
+ml-service/model/*.joblib
+ml-service/model/*.json
+
+# Java (future)
+api-java/target/
+
+# Node (future)
+web/node_modules/
+web/dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

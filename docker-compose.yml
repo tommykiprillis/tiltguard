@@ -1,0 +1,37 @@
+# TiltGuard — local orchestration.
+# Only ml-service is built in this iteration; api-java and web are stubbed placeholders
+# for the target design (see CLAUDE.md).
+
+services:
+  ml-service:
+    build: ./ml-service
+    image: tiltguard-ml-service
+    ports:
+      - "7860:7860"
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:7860/health').status==200 else sys.exit(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # --- Target design, not yet built ---------------------------------------
+  # api-java:
+  #   build: ./api-java
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     - ML_SERVICE_URL=http://ml-service:7860
+  #   depends_on:
+  #     - ml-service
+  #
+  # web:
+  #   build: ./web
+  #   ports:
+  #     - "5173:5173"
+  #   environment:
+  #     - VITE_API_BASE_URL=http://localhost:8080
+  #   depends_on:
+  #     - api-java

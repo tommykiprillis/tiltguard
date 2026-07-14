@@ -1,0 +1,2 @@
+# Generated dataset (sessions.csv) is written here by `python -m app.generate_data`.
+# The CSV itself is git-ignored; this file keeps the directory in version control.

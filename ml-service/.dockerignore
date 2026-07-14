@@ -1,0 +1,14 @@
+# The model is rebuilt inside the image; keep build context small.
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+tests/
+data/*.csv
+model/*.joblib
+model/*.json
+*.md
+.gitignore
