@@ -25,7 +25,9 @@ public class RestClientConfig {
     public RestClient mlRestClient(@Value("${tiltguard.ml-service-url}") String baseUrl) {
         ClientHttpRequestFactorySettings settings = ClientHttpRequestFactorySettings.DEFAULTS
                 .withConnectTimeout(Duration.ofSeconds(10))
-                .withReadTimeout(Duration.ofSeconds(30));
+                // Long enough for a single call to ride through a free-tier ML cold start
+                // (Render can take ~30-60s to wake a sleeping service).
+                .withReadTimeout(Duration.ofSeconds(60));
         ClientHttpRequestFactory factory = ClientHttpRequestFactories.get(settings);
         return RestClient.builder()
                 .baseUrl(normalizeBaseUrl(baseUrl))

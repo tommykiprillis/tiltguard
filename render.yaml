@@ -27,13 +27,13 @@ services:
     healthCheckPath: /actuator/health
     autoDeploy: true
     envVars:
-      # Point the API at the ML service. `host` injects the .onrender.com hostname; the
-      # API prepends https:// automatically.
+      # Set this to the ML service's PUBLIC url after the first deploy, e.g.
+      #   https://tiltguard-ml.onrender.com
+      # NOTE: Render's `fromService … property: host` only yields the private service
+      # NAME ("tiltguard-ml"), which is NOT reachable as an https URL — so we set the
+      # public URL explicitly here (sync:false = you fill it in the dashboard once).
       - key: ML_SERVICE_URL
-        fromService:
-          type: web
-          name: tiltguard-ml
-          property: host
+        sync: false
       # Which browser origins may call the API. "*" works out of the box; tighten to your
       # Vercel URL once the web app is deployed.
       - key: TILTGUARD_CORS_ORIGINS

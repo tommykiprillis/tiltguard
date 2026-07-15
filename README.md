@@ -166,11 +166,14 @@ git push -u origin main
 2. **New → Blueprint** → connect your GitHub → pick the `tiltguard` repo. Render reads
    `render.yaml` and proposes two free web services: **`tiltguard-ml`** and **`tiltguard-api`**.
 3. Click **Apply**. Render builds both from their Dockerfiles (the ML image trains the model at
-   build; the API is a multi-stage Maven → JRE build). `ML_SERVICE_URL` is injected into the API
-   automatically; `TILTGUARD_CORS_ORIGINS` defaults to `*` so it works immediately.
+   build; the API is a multi-stage Maven → JRE build). `TILTGUARD_CORS_ORIGINS` defaults to `*`.
 4. When both are **Live**, note their URLs and verify:
    - `https://tiltguard-ml.onrender.com/health`
    - `https://tiltguard-api.onrender.com/actuator/health` · `…/swagger-ui.html`
+5. **Wire the API to the ML service.** On the **`tiltguard-api`** service →
+   **Environment** → set `ML_SERVICE_URL` to the ML service's **public URL**
+   (e.g. `https://tiltguard-ml.onrender.com`) → **Save** (it redeploys). This one field is
+   manual because Render's blueprint can't inject another service's public https URL.
 
    > First hit after idle is slow — see cold starts below.
 
