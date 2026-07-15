@@ -22,5 +22,6 @@ RUN python -m app.train
 
 EXPOSE 7860
 
-# HF Spaces set the port to 7860; keep it explicit for local/docker-compose parity.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]
+# Bind the platform-provided $PORT when present (Render, Railway, Fly, …); fall back to
+# 7860 for local/docker-compose. Shell form so ${PORT} is expanded at runtime.
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}

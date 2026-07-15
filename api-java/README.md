@@ -1,21 +1,3 @@
----
-title: TiltGuard API
-emoji: 🛡️
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 8080
-pinned: false
-license: mit
----
-
-<!--
-  The YAML front-matter above is the Hugging Face Space config. When this folder is
-  pushed to a Docker Space, HF builds the Dockerfile and routes traffic to app_port 8080
-  (the Spring Boot port). Set ML_SERVICE_URL and TILTGUARD_CORS_ORIGINS as Space
-  variables — see the deploy guide in the repo-root README.
--->
-
 # TiltGuard — API (BFF)
 
 Java 17 · Spring Boot 3.3. The dashboard's single backend: owns session state, orchestrates

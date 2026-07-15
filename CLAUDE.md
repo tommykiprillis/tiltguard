@@ -29,7 +29,7 @@ card required**.
                                 ▼
                     ┌─────────────────────────┐
                     │    ml-service/ (model)  │   Python 3.11 + FastAPI
-                    │  scikit-learn scoring,  │   (Hugging Face Space, :7860)
+                    │  scikit-learn scoring,  │   (Render free web service, :7860)
                     │  calibrated risk_score  │
                     └─────────────────────────┘
 ```
@@ -65,8 +65,8 @@ tiltguard/
 ```
 
 > **Build status:** all three services are built and wired together in
-> `docker-compose.yml`. See `README.md` for the free-tier deploy guide (Hugging Face
-> Spaces × 2 + Vercel) and CI (`.github/workflows/ci.yml`).
+> `docker-compose.yml`. See `README.md` for the free-tier deploy guide (Render Blueprint
+> × 2 backends + Vercel) and CI (`.github/workflows/ci.yml`).
 
 ---
 
@@ -74,8 +74,8 @@ tiltguard/
 
 | Component  | Tech                                                            | Free host (no card)                     |
 |------------|----------------------------------------------------------------|-----------------------------------------|
-| ml-service | Python 3.11, FastAPI, scikit-learn, pandas, joblib, uvicorn, pytest | Hugging Face Spaces (Docker SDK, port 7860) |
-| api-java   | Java 17, Spring Boot 3, Maven, H2 (in-memory)                  | Render free web service                 |
+| ml-service | Python 3.11, FastAPI, scikit-learn, pandas, joblib, uvicorn, pytest | Render (free Docker web service, `$PORT`) |
+| api-java   | Java 17, Spring Boot 3, Maven, H2 (in-memory)                  | Render (free Docker web service, `$PORT`) |
 | web        | React 18, TypeScript, Vite                                     | Vercel / Netlify / Cloudflare Pages / GitHub Pages |
 
 ---
@@ -163,13 +163,15 @@ curl -s -X POST http://localhost:7860/score \
 
 ## Deployment (free tier, no credit card)
 
-- **ml-service → Hugging Face Spaces.** Create a Docker Space; push `ml-service/`. The
-  provided `Dockerfile` trains the model at build time and serves uvicorn on `:7860`
-  (the Space default). No card required.
-- **api-java → Render.** Free web service from the `api-java/` Dockerfile; set the
-  `ML_SERVICE_URL` env var to the Space URL. No card for free web services.
-- **web → Vercel / Netlify / Cloudflare Pages / GitHub Pages.** Static Vite build; set the
-  API base URL to the Render service. No card required.
+See `README.md` for the step-by-step guide. In short:
+
+- **ml-service + api-java → Render Blueprint (`render.yaml`).** Both build from their
+  Dockerfiles as free Docker web services; `ML_SERVICE_URL` is injected into the API via
+  `fromService`, and `TILTGUARD_CORS_ORIGINS` defaults to `*`. No card required.
+- **web → Vercel.** Root directory `web`; set `VITE_API_BASE` to the API service URL.
+- Both backends bind the platform `$PORT` (falling back to 7860 / 8080 locally), so they run
+  on any free `$PORT` Docker host (Render, Railway, Fly, Koyeb, …). Free hosts sleep when
+  idle; the dashboard rides out the cold start (retry/backoff + "waking service" banner).
 
 ---
 

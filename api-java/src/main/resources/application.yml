@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # Bind the platform-provided PORT when present (Render, Railway, …); else 8080.
+  port: ${PORT:8080}
 
 spring:
   application:

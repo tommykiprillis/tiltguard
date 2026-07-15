@@ -57,7 +57,9 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const {
     method = "GET",
     body,
-    timeoutMs = 9000,
+    // Generous per-attempt timeout so a single request can ride through a free-tier cold
+    // start (the API in turn waits up to ~30s on a waking ML host).
+    timeoutMs = 25000,
     maxAttempts = 5,
     onRetry,
     signal,

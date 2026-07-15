@@ -1,0 +1,42 @@
+# Render Blueprint — deploy both TiltGuard backends as FREE Docker web services.
+# Render's free tier needs no credit card. Services spin down after ~15 min idle and
+# cold-start on the next request; the dashboard handles that with retry/backoff + a
+# "waking service" banner. https://render.com/docs/blueprint-spec
+#
+# One-time setup: push this repo to GitHub, then in Render pick "New → Blueprint" and
+# select the repo. Render reads this file and creates both services.
+
+services:
+  # --- Python ML scoring service -----------------------------------------
+  - type: web
+    name: tiltguard-ml
+    runtime: docker
+    plan: free
+    dockerfilePath: ./ml-service/Dockerfile
+    dockerContext: ./ml-service
+    healthCheckPath: /health
+    autoDeploy: true
+
+  # --- Spring Boot API + intervention engine -----------------------------
+  - type: web
+    name: tiltguard-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./api-java/Dockerfile
+    dockerContext: ./api-java
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      # Point the API at the ML service. `host` injects the .onrender.com hostname; the
+      # API prepends https:// automatically.
+      - key: ML_SERVICE_URL
+        fromService:
+          type: web
+          name: tiltguard-ml
+          property: host
+      # Which browser origins may call the API. "*" works out of the box; tighten to your
+      # Vercel URL once the web app is deployed.
+      - key: TILTGUARD_CORS_ORIGINS
+        value: "*"
+      - key: JAVA_OPTS
+        value: -XX:MaxRAMPercentage=70.0

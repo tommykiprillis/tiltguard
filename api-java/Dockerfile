@@ -21,5 +21,7 @@ COPY --from=build /build/target/tiltguard-api-*.jar app.jar
 USER tiltguard
 
 EXPOSE 8080
-ENV JAVA_OPTS=""
+# Respect the container memory limit (e.g. 512 MB on free tiers) instead of the JVM
+# guessing from host RAM. Override JAVA_OPTS to tune further.
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=70.0"
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

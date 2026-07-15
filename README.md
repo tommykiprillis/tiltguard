@@ -80,8 +80,8 @@ single-sourced** in the model's `feature_schema.json` — never recomputed in a 
 
 | Component    | Tech                                             | Free host (no card)                 | Port  |
 |--------------|--------------------------------------------------|-------------------------------------|-------|
-| `ml-service` | Python 3.11, FastAPI, scikit-learn, uvicorn      | Hugging Face Docker Space           | 7860  |
-| `api-java`   | Java 17, Spring Boot 3.3, H2 (in-memory)         | Hugging Face Docker Space           | 8080  |
+| `ml-service` | Python 3.11, FastAPI, scikit-learn, uvicorn      | Render (free Docker web service)    | 7860  |
+| `api-java`   | Java 17, Spring Boot 3.3, H2 (in-memory)         | Render (free Docker web service)    | 8080  |
 | `web`        | React 18, TypeScript, Vite, Tailwind             | Vercel                              | 5173  |
 
 ---
@@ -134,9 +134,10 @@ cd web && npm ci && VITE_API_BASE=http://localhost:8080 npm run dev
 ```
 tiltguard/
 ├── docker-compose.yml       # full-stack local orchestration
+├── render.yaml              # Render Blueprint: both backends, free tier
 ├── ml-service/              # Python FastAPI + scikit-learn scoring
 ├── api-java/                # Spring Boot BFF + intervention engine
-├── web/                     # React + TypeScript dashboard
+├── web/                     # React + TypeScript dashboard  (→ Vercel)
 ├── .github/workflows/ci.yml # build + test all three services
 └── CLAUDE.md                # design notes & conventions
 ```
@@ -145,51 +146,56 @@ tiltguard/
 
 ## 🚀 Free deploy guide (no credit card)
 
-Two Hugging Face **Docker Spaces** (the backends) + **Vercel** (the web app). Each backend
-folder already ships a `Dockerfile` and Hugging Face front-matter (in its `README.md`), so the
-Spaces build themselves.
+Two backends on **Render** (free Docker web services, no card) + the web app on **Vercel**
+(free). The repo ships a **`render.yaml` Blueprint**, so Render creates both backends in one
+step and wires them together — no per-service clicking.
 
-### 1 · ML service → Hugging Face Docker Space
+> The backends bind the platform's `$PORT`, so this works on any free Docker host that sets
+> `$PORT` (Render, Railway, Fly, Koyeb, …). Render is the easiest no-card path.
 
-1. Sign in at [huggingface.co](https://huggingface.co) (free, no card).
-2. **New → Space** · name `tiltguard-ml-service` · **SDK: Docker** · Blank · Public.
-3. Push the **contents of `ml-service/`** to the Space repo (its `README.md` sets `app_port: 7860`;
-   the `Dockerfile` trains the model at build time):
-   ```bash
-   git clone https://huggingface.co/spaces/<you>/tiltguard-ml-service && cd tiltguard-ml-service
-   cp -r ../tiltguard/ml-service/* . && git add . && git commit -m "deploy ml" && git push
-   ```
-4. When the build finishes, note the URL: `https://<you>-tiltguard-ml-service.hf.space`.
-   Verify: `curl https://<you>-tiltguard-ml-service.hf.space/health`.
+### 1 · Push to GitHub
 
-### 2 · API → a second Hugging Face Docker Space
+```bash
+git remote add origin https://github.com/<you>/tiltguard.git
+git push -u origin main
+```
 
-1. **New → Space** · name `tiltguard-api` · **SDK: Docker** · Public.
-2. Push the **contents of `api-java/`** (its `README.md` sets `app_port: 8080`).
-3. In the Space **Settings → Variables and secrets**, add two **variables** (not secrets):
-   - `ML_SERVICE_URL` = `https://<you>-tiltguard-ml-service.hf.space`
-   - `TILTGUARD_CORS_ORIGINS` = your Vercel URL (fill in after step 3; you can start with it and
-     edit later).
-4. Note the URL `https://<you>-tiltguard-api.hf.space`; verify `/actuator/health` and
-   `/swagger-ui.html`.
+### 2 · Backends → Render Blueprint
+
+1. Sign in at [render.com](https://render.com) (free, no card — GitHub/email signup).
+2. **New → Blueprint** → connect your GitHub → pick the `tiltguard` repo. Render reads
+   `render.yaml` and proposes two free web services: **`tiltguard-ml`** and **`tiltguard-api`**.
+3. Click **Apply**. Render builds both from their Dockerfiles (the ML image trains the model at
+   build; the API is a multi-stage Maven → JRE build). `ML_SERVICE_URL` is injected into the API
+   automatically; `TILTGUARD_CORS_ORIGINS` defaults to `*` so it works immediately.
+4. When both are **Live**, note their URLs and verify:
+   - `https://tiltguard-ml.onrender.com/health`
+   - `https://tiltguard-api.onrender.com/actuator/health` · `…/swagger-ui.html`
+
+   > First hit after idle is slow — see cold starts below.
 
 ### 3 · Web → Vercel
 
-1. Push this repo to GitHub, then in [Vercel](https://vercel.com): **Add New → Project → import**
-   the repo.
+1. In [Vercel](https://vercel.com): **Add New → Project → import** the same GitHub repo.
 2. Set **Root Directory** to `web` (Vercel auto-detects Vite; `vercel.json` is included).
-3. Add an **Environment Variable**: `VITE_API_BASE` = `https://<you>-tiltguard-api.hf.space`.
+3. Add an **Environment Variable**: `VITE_API_BASE` = your API URL, e.g.
+   `https://tiltguard-api.onrender.com`.
 4. **Deploy.** Note the URL, e.g. `https://tiltguard.vercel.app`.
-5. Back in the **API Space**, set `TILTGUARD_CORS_ORIGINS` to that Vercel URL and restart the Space.
 
-Done — you now have three free live URLs, no card involved.
+### 4 · (optional) Lock down CORS
+
+The API defaults to `TILTGUARD_CORS_ORIGINS=*`. To restrict it to your site, set that env var on
+the **`tiltguard-api`** Render service to your Vercel URL and let it redeploy.
+
+Done — three free live URLs, no card involved.
 
 ### ❄️ About cold starts
 
-Free Hugging Face Spaces **sleep after inactivity**, so the first request after a quiet period
-can take **30–60 seconds** while the container wakes (and the API's first call also has to wake
-the ML Space). This is expected. The dashboard handles it gracefully: requests retry with
-exponential backoff and a **"waking the service…"** banner appears until the backends respond.
+Free Render services **spin down after ~15 min idle**, so the first request after a quiet period
+takes **~30–60s** while the container wakes (and the API's first `/score` also has to wake the ML
+service). This is expected. The dashboard handles it gracefully: the API waits up to 30s on a
+waking ML host, the browser retries with exponential backoff, and a **"waking the service…"**
+banner shows until the backends respond.
 
 ---
 

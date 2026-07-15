@@ -11,8 +11,12 @@ import org.springframework.web.client.RestClient;
 
 /**
  * {@link RestClient} used to call the Python ML scoring service. Base URL comes from the
- * {@code ML_SERVICE_URL} env var (default {@code http://localhost:7860}); short timeouts
- * keep a slow/unavailable model from hanging API requests.
+ * {@code ML_SERVICE_URL} env var (default {@code http://localhost:7860}).
+ *
+ * <p>The read timeout is generous (30s) so the first request can ride through a free-tier
+ * cold start where the ML host is waking up. The base URL is normalised so a bare hostname
+ * (e.g. Render's {@code fromService} host injection, {@code tiltguard-ml.onrender.com}) is
+ * upgraded to {@code https://…}.
  */
 @Configuration
 public class RestClientConfig {
@@ -20,12 +24,27 @@ public class RestClientConfig {
     @Bean
     public RestClient mlRestClient(@Value("${tiltguard.ml-service-url}") String baseUrl) {
         ClientHttpRequestFactorySettings settings = ClientHttpRequestFactorySettings.DEFAULTS
-                .withConnectTimeout(Duration.ofSeconds(2))
-                .withReadTimeout(Duration.ofSeconds(5));
+                .withConnectTimeout(Duration.ofSeconds(10))
+                .withReadTimeout(Duration.ofSeconds(30));
         ClientHttpRequestFactory factory = ClientHttpRequestFactories.get(settings);
         return RestClient.builder()
-                .baseUrl(baseUrl)
+                .baseUrl(normalizeBaseUrl(baseUrl))
                 .requestFactory(factory)
                 .build();
+    }
+
+    /** Add a scheme if missing (defaulting to https) and strip any trailing slashes. */
+    static String normalizeBaseUrl(String raw) {
+        String url = raw == null ? "" : raw.trim();
+        if (url.isEmpty()) {
+            return url;
+        }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            url = "https://" + url;
+        }
+        while (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        return url;
     }
 }
